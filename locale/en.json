@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "dsh-issue-report",
+    "description": "Adds an Issue report button to the left of the chat composer toolbar. Clicking it opens a form for environment, symptom, and focus; Confirm inserts the answers as Markdown at the cursor in the current session's chat composer without sending them. Empty fields are omitted, existing text and references are kept, and the form clears after a successful insert. Confirm is unavailable while the composer is busy with the previous message.",
+    "detail": "docs/DETAIL.md"
+  }
+}

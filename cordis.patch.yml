@@ -1,0 +1,7 @@
+# dsh-issue-report bundle patch：向 profile 插入本插件的 Host 行。
+# Host 半只用于在 Plugins 页列出与启停本插件；界面全部由 Client 半贡献：
+# 在聊天输入框左侧工具行（conversation.input.left）注册「排查问题」按钮。
+- insert:
+    - id: dsh-issue-report
+      name: 'dsh-issue-report'
+      config: {}
