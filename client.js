@@ -2,7 +2,7 @@
  * dsh-issue-report — Client 半（Web）。
  *
  * 在聊天输入框左侧工具行（宿主的 conversation.input.left 槽位）加一个
- * 「排查问题」按钮：点击弹出表单，填写环境 / 现象 / 关注点，点「确定」后
+ * 「排查问题」按钮：点击弹出表单，填写环境 / 示例数据 / 关注点，点「确定」后
  * 把这些内容格式化为 Markdown 写入当前会话的聊天输入框（不自动发送）。
  *
  * 写入优先走宿主公开的 inputActions.captureInsertion() + insertText()：
@@ -38,7 +38,7 @@ window.__ModuleLoader__.load({
       'dialog.description': '填写后点「确定」，内容会插入聊天输入框；不会自动发送，可以继续编辑。',
       'field.environment': '环境',
       'field.environment.placeholder': '例如：Windows 11、DSH 0.2.3、Chrome 130',
-      'field.symptom': '现象',
+      'field.symptom': '示例数据',
       'field.symptom.placeholder': '操作步骤、报错信息、实际结果与预期结果',
       'field.focus': '关注点',
       'field.focus.placeholder': '希望重点排查的方向，例如日志、插件冲突、网络',
@@ -53,7 +53,7 @@ window.__ModuleLoader__.load({
       'error.tooLong': '内容过长，请精简后再试。',
       'draft.heading': '## 排查问题',
       'draft.environment': '环境',
-      'draft.symptom': '现象',
+      'draft.symptom': '示例数据',
       'draft.focus': '关注点',
       'draft.separator': '：',
     }
@@ -66,7 +66,7 @@ window.__ModuleLoader__.load({
       'dialog.description': 'Confirm inserts the answers into the chat composer. Nothing is sent automatically, so you can keep editing.',
       'field.environment': 'Environment',
       'field.environment.placeholder': 'e.g. Windows 11, DSH 0.2.3, Chrome 130',
-      'field.symptom': 'Symptom',
+      'field.symptom': 'Sample data',
       'field.symptom.placeholder': 'Steps, error output, actual and expected result',
       'field.focus': 'Focus',
       'field.focus.placeholder': 'Where to look first, e.g. logs, plugin conflicts, networking',
@@ -81,7 +81,7 @@ window.__ModuleLoader__.load({
       'error.tooLong': 'The report is too long. Shorten it and try again.',
       'draft.heading': '## Troubleshooting',
       'draft.environment': 'Environment',
-      'draft.symptom': 'Symptom',
+      'draft.symptom': 'Sample data',
       'draft.focus': 'Focus',
       'draft.separator': ': ',
     }
@@ -91,17 +91,19 @@ window.__ModuleLoader__.load({
 
     /** 组件局部样式：只引用宿主 token，并为每个 token 提供兜底色。 */
     const CSS = [
-      // 与宿主 composer 的模式 chip 同族：business 三级底 + business 一级字，
-      // 在浅色与深色主题下都与卡片背景有明确对比。
-      '.dir-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border:none;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-state-business-tertiary,#e3edfb);color:var(--dsw-alias-state-business-primary,#247bbf);font-family:inherit;font-size:13px;font-weight:500;line-height:20px;white-space:nowrap;flex:none;cursor:pointer;transition:background .15s ease}',
-      '@media (hover:hover){.dir-btn:hover{background:color-mix(in srgb,var(--dsw-alias-state-business-tertiary,#e3edfb),var(--dsw-alias-state-business-primary,#247bbf) 8%)}}',
+      // 低权重控件：与 composer 的「+」按钮同一底色 token，文字用次级标签色，
+      // 不再使用 business 蓝，避免在工具行里比宿主控件更抢眼。
+      '.dir-btn{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 9px;border:none;border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-specific-selector,#eef1f5);color:var(--dsw-alias-label-secondary,#5a6472);font-family:inherit;font-size:13px;font-weight:500;line-height:20px;white-space:nowrap;flex:none;cursor:pointer;transition:background .15s ease,color .15s ease}',
+      '@media (hover:hover){.dir-btn:hover{background:color-mix(in srgb,var(--dsw-specific-selector,#eef1f5),var(--dsw-alias-label-primary,#1f2430) 6%);color:var(--dsw-alias-label-primary,#1f2430)}}',
       '.dir-btn:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#247bbf));outline-offset:2px}',
       '.dir-glyph{flex:none;display:block}',
       // 窄输入卡片下与宿主模式 chip 一样收紧为图标，避免把模型/发送组挤到第二行。
       '@container (max-width: 560px){.dir-button-text{display:none}}',
       '.dir-dialog{width:min(460px,calc(100vw - 32px));max-width:none;margin:auto;padding:0;border:none;background:transparent;color:var(--dsw-alias-label-primary,#1f2430);font-family:inherit}',
       '.dir-dialog::backdrop{background:rgba(12,17,24,.45)}',
-      '.dir-panel{box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--dsw-alias-border-l1,#d8dee7);border-radius:var(--dsw-radius-lg,16px);background:var(--dsw-alias-bg-overlay,#ffffff);box-shadow:0 18px 48px rgba(12,17,24,.28);font-family:inherit;color:var(--dsw-alias-label-primary,#1f2430)}',
+      // 背景用不透明的抬升面（bg-layer-1），不用 bg-overlay：后者在深色主题里是
+      // 半透明叠加色，单独当实底会发灰白，配 label-primary 的白字对比度不足。
+      '.dir-panel{box-sizing:border-box;display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--dsw-alias-border-l1,#d8dee7);border-radius:var(--dsw-radius-lg,16px);background:var(--dsw-alias-bg-layer-1,#ffffff);box-shadow:0 18px 48px rgba(12,17,24,.28);font-family:inherit;color:var(--dsw-alias-label-primary,#1f2430)}',
       '.dir-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}',
       '.dir-title{margin:0;font-size:15px;font-weight:600;line-height:22px;color:var(--dsw-alias-label-primary,#1f2430)}',
       '.dir-desc{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary,#5a6472)}',
@@ -110,7 +112,7 @@ window.__ModuleLoader__.load({
       '.dir-close:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#247bbf));outline-offset:2px}',
       '.dir-field{display:flex;flex-direction:column;gap:6px}',
       '.dir-field-label{font-size:12px;font-weight:500;line-height:18px;color:var(--dsw-alias-label-secondary,#5a6472)}',
-      '.dir-input{box-sizing:border-box;width:100%;min-height:52px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2,#c9d3e0);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary,#1f2430);font-family:inherit;font-size:13px;line-height:20px;resize:vertical}',
+      '.dir-input{box-sizing:border-box;width:100%;min-height:52px;padding:8px 10px;border:1px solid var(--dsw-alias-border-l2,#c9d3e0);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-base,#ffffff);color:var(--dsw-alias-label-primary,#1f2430);font-family:inherit;font-size:13px;line-height:20px;resize:vertical}',
       '.dir-input::placeholder{color:var(--dsw-alias-label-secondary,#8b95a3);opacity:.75}',
       '.dir-input:focus{outline:none;border-color:var(--dsw-alias-state-business-primary,#247bbf);box-shadow:0 0 0 2px color-mix(in srgb,var(--dsw-alias-state-business-primary,#247bbf) 22%,transparent)}',
       '.dir-error,.dir-hint{margin:0;font-size:12px;line-height:18px}',
@@ -119,7 +121,7 @@ window.__ModuleLoader__.load({
       '.dir-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px}',
       '.dir-foot-hint{flex:1 1 auto;min-width:0}',
       '.dir-actions{display:flex;flex:none;gap:8px}',
-      '.dir-act{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 14px;border:1px solid var(--dsw-alias-border-l2,#c9d3e0);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-layer-1,#ffffff);color:var(--dsw-alias-label-primary,#1f2430);font-family:inherit;font-size:13px;font-weight:500;line-height:20px;cursor:pointer}',
+      '.dir-act{display:inline-flex;align-items:center;justify-content:center;height:30px;padding:0 14px;border:1px solid var(--dsw-alias-border-l2,#c9d3e0);border-radius:var(--dsw-radius-sm,8px);background:var(--dsw-alias-bg-base,#ffffff);color:var(--dsw-alias-label-primary,#1f2430);font-family:inherit;font-size:13px;font-weight:500;line-height:20px;cursor:pointer}',
       '@media (hover:hover){.dir-act:not(:disabled):hover{background:var(--dsw-alias-interactive-bg-hover-solid,#eef1f5)}}',
       '.dir-act:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-state-business-primary,#247bbf));outline-offset:2px}',
       // 主按钮用宿主的填充色 + 对应前景色成对 token；brand-primary 在深色主题
